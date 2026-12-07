@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blueprint Dependency Auditor — Documentation | Prosper Technologies</title>
+<meta name="description" content="Documentation for Blueprint Dependency Auditor, an Unreal Engine editor plugin that finds unused Blueprints, circular dependencies, costly hard references and heavy assets.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav><span class="brand">Blueprint Dependency Auditor</span><a href="index.html">Documentation</a><a href="support.html">Contact support</a></nav></header>
+<main id="main">
+
+<h1>Blueprint Dependency Auditor</h1>
+<p class="lead">An editor-only Unreal Engine plugin that scans your Blueprints and shows what is unused, what is tangled, and what is dragging too much into memory, with one-click actions to fix it.</p>
+<p class="notice">Version 1.0.0. Built and tested on Unreal Engine 5.8 (Win64). The plugin is an editor module only: nothing is compiled into or shipped with your packaged game.</p>
+
+<section>
+<h2>What it finds</h2>
+<table>
+<thead><tr><th scope="col">Category</th><th scope="col">What it reports</th><th scope="col">Severity</th></tr></thead>
+<tbody>
+<tr><th scope="row">Unused</th><td>Blueprints with no referencers of any kind (assets, levels, soft references), not mentioned in your project's <code>Config/*.ini</code> files, and not registered as Primary Assets.</td><td><span class="sev safe"></span>Safe to Delete</td></tr>
+<tr><th scope="row"></th><td>Blueprints referenced only by other unused assets, including closed loops that nothing else uses.</td><td><span class="sev warn"></span>Warning</td></tr>
+<tr><th scope="row">Circular Dependency</th><td>Groups of Blueprints that hard-reference each other, with the shortest loop shown (for example <code>BP_A → BP_B → BP_A</code>).</td><td><span class="sev warn"></span>Warning, or <span class="sev crit"></span>Critical at 4+ members</td></tr>
+<tr><th scope="row">Hard Reference</th><td>Hard references whose target, plus everything it loads, exceeds a size threshold. Any hard reference to a level is always Critical.</td><td><span class="sev warn"></span>Warning / <span class="sev crit"></span>Critical</td></tr>
+<tr><th scope="row">Heavy Asset</th><td>Blueprints whose total hard-loaded footprint (similar to the Size Map's disk mode) or own <code>.uasset</code> size is large. With Deep Analysis, also graph node count.</td><td><span class="sev warn"></span>Warning / <span class="sev crit"></span>Critical</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>Installation</h2>
+<p><strong>From Fab:</strong> install the plugin to your engine from the Epic Games Launcher, then enable <em>Blueprint Dependency Auditor</em> under <strong>Edit → Plugins → Editor</strong> and restart the editor.</p>
+<p><strong>From source:</strong> copy the <code>BlueprintDependencyAuditor</code> folder into <code>&lt;YourProject&gt;/Plugins/</code>, regenerate project files, and build your Editor target (or open the project and accept the rebuild prompt). A C++ toolchain is required to build from source.</p>
+</section>
+
+<section>
+<h2>Using the auditor</h2>
+<ol>
+<li>Open <strong>Tools → Blueprint Dependency Auditor</strong>, or right-click any folder in the Content Browser and choose <strong>Audit Blueprints</strong>. The folder is filled in and the scan starts automatically.</li>
+<li>Enter one or more content folders, separated by commas (default <code>/Game</code>), and click <strong>Scan</strong>. Scanning runs in the background, so the editor stays responsive on large projects.</li>
+<li>Read the summary cards: Blueprints scanned, Critical, Warnings, Safe to delete, Reclaimable size, Reviewed, and Scan time.</li>
+<li>Narrow the list with the search box and the severity and category toggles. Click a column header to sort.</li>
+<li>Double-click a row to open the asset. Right-click one or more rows for actions (see below).</li>
+<li>Click <strong>Export CSV</strong> or <strong>Export JSON</strong> to save a report to <code>Saved/BlueprintDependencyAuditor/</code>. The notification includes an <em>Open folder</em> link.</li>
+</ol>
+</section>
+
+<section>
+<h2>Row actions</h2>
+<table>
+<thead><tr><th scope="col">Action</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row">Open Asset</th><td>Opens the Blueprint in its editor.</td></tr>
+<tr><th scope="row">Show in Content Browser</th><td>Selects the asset in the Content Browser.</td></tr>
+<tr><th scope="row">Reference Viewer</th><td>Opens Unreal's Reference Viewer on the asset to see exactly what references it and what it references.</td></tr>
+<tr><th scope="row">Convert Hard Reference to Soft</th><td>Changes the member variable that holds the reference into a Soft Object or Soft Class reference and keeps its default value. Undoable. See the safety rules below.</td></tr>
+<tr><th scope="row">Mark as Reviewed</th><td>Hides an issue you have accepted from future scans. Stored in <code>Config/DefaultEditor.ini</code> so your team shares it through source control. Turn on <em>Show reviewed</em> to see these again.</td></tr>
+<tr><th scope="row">Delete Unused Assets</th><td>Opens Unreal's standard delete dialog for the selected Unused Blueprints. Unreal runs its own reference check. Asset deletion cannot be undone in Unreal, so use source control.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>Converting hard references to soft</h2>
+<p>The auditor finds the Blueprint member variable whose <strong>default value</strong> points at the heavy asset. It changes the variable type from Object/Class to Soft Object/Soft Class, recompiles, and restores the default as a soft path, all as one undo step.</p>
+<p>To avoid breaking your project, the conversion is <strong>refused</strong>, with the reason shown, when the variable:</p>
+<ul>
+<li>is read or written by any node in the Blueprint's graphs (those nodes would need an <em>Async Load Asset</em> node),</li>
+<li>is replicated or <em>Expose on Spawn</em>,</li>
+<li>is public while other Blueprints reference this one,</li>
+<li>is <em>Instance Editable</em> while the Blueprint has referencers (placed instances may override it).</li>
+</ul>
+<p>If the reference comes from a component, a node pin or a Cast node rather than a variable, the auditor says so and suggests the Reference Viewer. After converting, <strong>save the Blueprint and rescan</strong>. After <kbd>Ctrl</kbd>+<kbd>Z</kbd>, compile the Blueprint again.</p>
+</section>
+
+<section>
+<h2>Deep Analysis</h2>
+<p>Enable <strong>Deep Analysis</strong> before scanning to also load each Blueprint and count its graph nodes. Loading runs on the game thread in short slices so the editor stays usable, but on large projects it is much slower and uses more memory than a normal scan. Cancelling during Deep Analysis keeps the dependency results already found.</p>
+</section>
+
+<section>
+<h2>Settings</h2>
+<p>Open <strong>Project Settings → Plugins → Blueprint Dependency Auditor</strong>, or click the gear icon in the auditor window.</p>
+<table>
+<thead><tr><th scope="col">Setting</th><th scope="col">Default</th></tr></thead>
+<tbody>
+<tr><th scope="row">Default Scan Paths</th><td><code>/Game</code></td></tr>
+<tr><th scope="row">Excluded Paths</th><td><code>/Game/Developers</code></td></tr>
+<tr><th scope="row">Treat Editor Utilities as used / Check Config Files / Check Asset Manager</th><td>On</td></tr>
+<tr><th scope="row">Hard Reference Warning / Critical</th><td>10 MB / 100 MB</td></tr>
+<tr><th scope="row">Heavy Warning / Critical</th><td>75 MB / 300 MB</td></tr>
+<tr><th scope="row">Own Size Warning</th><td>3 MB</td></tr>
+<tr><th scope="row">Node Count Warning / Critical (Deep Analysis)</th><td>400 / 1500</td></tr>
+<tr><th scope="row">Critical Cycle Size</th><td>4</td></tr>
+<tr><th scope="row">Reviewed Issues</th><td>Managed from the auditor; clear the list to un-review everything.</td></tr>
+</tbody>
+</table>
+<p>Settings are saved to <code>Config/DefaultEditor.ini</code>.</p>
+</section>
+
+<section>
+<h2>Continuous integration</h2>
+<p>Run the audit headless on a build machine and fail the build when new problems appear:</p>
+<pre>UnrealEditor-Cmd.exe MyGame.uproject -run=BDAAudit -Paths=/Game -Report=C:/ci/audit.json -FailOn=Critical -unattended -nop4 -nosplash</pre>
+<table>
+<thead><tr><th scope="col">Argument</th><th scope="col">Meaning</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>-Paths=/Game,/MyPlugin</code></th><td>Folders to scan (default: the Default Scan Paths setting).</td></tr>
+<tr><th scope="row"><code>-Report=</code> / <code>-CSV=</code></th><td>Report output paths. The JSON report is always written.</td></tr>
+<tr><th scope="row"><code>-FailOn=Critical|Warning|None</code></th><td>Exit with code 1 when matching issues exist (default: Critical).</td></tr>
+<tr><th scope="row"><code>-Baseline=old.json</code></th><td>Only issues that are not in an earlier report can fail the run. Use this to adopt the tool on an existing project.</td></tr>
+<tr><th scope="row"><code>-IncludeReviewed</code></th><td>Lets reviewed issues fail the run too.</td></tr>
+</tbody>
+</table>
+<p>Exit codes: <code>0</code> pass, <code>1</code> failing issues found, <code>2</code> bad arguments or setup error. Failing issues are logged as <code>Error</code> or <code>Warning</code> lines, which most CI systems show as annotations.</p>
+</section>
+
+<section>
+<h2>Verifying the plugin</h2>
+<p>Type <code>BDA.GenerateTestContent</code> in the editor console to create <code>/Game/BDATest</code>: 11 Blueprints and 6 large noise textures that trigger every category. Scan it to see each issue type. Remove it with <code>BDA.DeleteTestContent</code>.</p>
+<p>An automated end-to-end test, <code>BlueprintDependencyAuditor.EndToEnd</code>, is available under <strong>Tools → Session Frontend → Automation</strong>. It generates the content, analyzes it, checks every expected result, and cleans up.</p>
+</section>
+
+<section>
+<h2>How it works</h2>
+<ul>
+<li>Blueprints are gathered from the Asset Registry with a <code>UBlueprint</code> class filter (Actor, Widget, Anim and Editor Utility Blueprints).</li>
+<li>Dependency, referencer and package-size queries run on a background thread. Nothing is loaded unless you enable Deep Analysis.</li>
+<li>Circular dependencies are found with Tarjan's strongly connected components algorithm over the Blueprint hard-dependency graph.</li>
+<li>Footprint is the sum of on-disk package sizes across hard dependencies. It approximates the Size Map's disk mode; it is not an exact runtime memory measurement.</li>
+</ul>
+</section>
+
+<section>
+<h2>Limitations</h2>
+<ul>
+<li>References made purely from C++ (<code>ConstructorHelpers</code>, <code>LoadObject</code> with a string path, <code>FSoftClassPath</code> literals) are not visible to the Asset Registry. Check your code before deleting a "Safe to Delete" Blueprint.</li>
+<li>Config scanning covers the project's <code>Config/</code> folder, not config files inside plugins.</li>
+<li>Results reflect saved assets. Save your changes and rescan.</li>
+<li>Asset deletion cannot be undone in Unreal. Use source control.</li>
+</ul>
+</section>
+
+<section>
+<h2>Frequently asked questions</h2>
+<details><summary>Does the plugin affect my packaged game?</summary><p>No. It is an editor-only module and is never compiled into a shipping build.</p></details>
+<details><summary>Why isn't my GameMode reported as unused?</summary><p>Blueprints mentioned in your project's config files, such as a default GameMode set in Project Settings, count as used. Assets registered with the Asset Manager also count as used.</p></details>
+<details><summary>Why was a hard-to-soft conversion refused?</summary><p>The notification explains which safety rule applied. Usually the variable is read in a graph, so its Get nodes would need an async load. Change those by hand in the Blueprint editor.</p></details>
+<details><summary>Can my team share the reviewed list?</summary><p>Yes. It is saved in <code>Config/DefaultEditor.ini</code>; commit that file to share it.</p></details>
+</section>
+
+<section>
+<h2>Support</h2>
+<p>For questions, bugs or feature requests, use the <a href="support.html">support form</a> or email <a href="mailto:StableAI@gmx.com">StableAI@gmx.com</a>. Include your engine version, plugin version, what you expected, what happened, and the relevant lines from the Output Log if there was an error.</p>
+</section>
+
+</main>
+<footer><small>© 2026 Prosper Technologies. Unreal and Unreal Engine are trademarks or registered trademarks of Epic Games, Inc.</small></footer>
+</body>
+</html>
