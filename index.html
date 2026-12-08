@@ -78,7 +78,7 @@
 
 <section>
 <h2>Deep Analysis</h2>
-<p>Enable <strong>Deep Analysis</strong> before scanning to also load each Blueprint and count its graph nodes. Loading runs on the game thread in short slices so the editor stays usable, but on large projects it is much slower and uses more memory than a normal scan. Cancelling during Deep Analysis keeps the dependency results already found.</p>
+<p>Enable <strong>Deep Analysis</strong> before scanning to also load each Blueprint and count its graph nodes. Loading runs on the game thread in short slices so the editor stays usable, but on large projects it is much slower and uses more memory than a normal scan. Cancelling during Deep Analysis keeps the dependency results already found. Because loading a Blueprint also loads everything it hard-references, Deep Analysis stops early on its own, keeping its results, if free memory drops below 2 GB.</p>
 </section>
 
 <section>
