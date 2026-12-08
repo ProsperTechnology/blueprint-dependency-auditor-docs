@@ -122,7 +122,7 @@
 <section>
 <h2>Verifying the plugin</h2>
 <p>Type <code>BDA.GenerateTestContent</code> in the editor console to create <code>/Game/BDATest</code>: 13 Blueprints, a 70-link chain of dead Blueprints, and 6 large noise textures that trigger every category. Scan it to see each issue type. Remove it with <code>BDA.DeleteTestContent</code>.</p>
-<p>An automated end-to-end test, <code>BlueprintDependencyAuditor.EndToEnd</code>, is available under <strong>Tools → Session Frontend → Automation</strong>. It generates the content, analyzes it, checks every expected result, and cleans up.</p>
+<p>Automated tests are available under <strong>Tools → Session Frontend → Automation</strong> in the <code>BlueprintDependencyAuditor</code> group. <code>EndToEnd</code> generates the content, checks every expected result, tests the hard-to-soft conversion and undo, and cleans up. <code>Scanner</code> tests the full scan the window runs, including Deep Analysis and Cancel.</p>
 </section>
 
 <section>
