@@ -66,6 +66,7 @@
 <section>
 <h2>Converting hard references to soft</h2>
 <p>The auditor finds the Blueprint member variable whose <strong>default value</strong> points at the heavy asset. It changes the variable type from Object/Class to Soft Object/Soft Class, recompiles, and restores the default as a soft path, all as one undo step.</p>
+<p>If the variable's type is the heavy Blueprint itself (for example a Class Reference to <code>BP_Enemy</code>), a soft variable of that type would still load <code>BP_Enemy</code>'s class. In that case the type is widened to the nearest native parent, such as <code>Actor</code>, and the value still points at <code>BP_Enemy</code>. This only happens for variables that aren't used in any graph.</p>
 <p>To avoid breaking your project, the conversion is <strong>refused</strong>, with the reason shown, when the variable:</p>
 <ul>
 <li>is read or written by any node in the Blueprint's graphs (those nodes would need an <em>Async Load Asset</em> node),</li>
@@ -109,7 +110,7 @@
 <thead><tr><th scope="col">Argument</th><th scope="col">Meaning</th></tr></thead>
 <tbody>
 <tr><th scope="row"><code>-Paths=/Game,/MyPlugin</code></th><td>Folders to scan (default: the Default Scan Paths setting).</td></tr>
-<tr><th scope="row"><code>-Report=</code> / <code>-CSV=</code></th><td>Report output paths. The JSON report is always written.</td></tr>
+<tr><th scope="row"><code>-Report=</code> / <code>-CSV=</code></th><td>Report output paths. The JSON report is always written. Relative paths are relative to the folder you run the command from.</td></tr>
 <tr><th scope="row"><code>-FailOn=Critical|Warning|None</code></th><td>Exit with code 1 when matching issues exist (default: Critical).</td></tr>
 <tr><th scope="row"><code>-Baseline=old.json</code></th><td>Only issues that are not in an earlier report can fail the run. Use this to adopt the tool on an existing project.</td></tr>
 <tr><th scope="row"><code>-IncludeReviewed</code></th><td>Lets reviewed issues fail the run too.</td></tr>
@@ -120,7 +121,7 @@
 
 <section>
 <h2>Verifying the plugin</h2>
-<p>Type <code>BDA.GenerateTestContent</code> in the editor console to create <code>/Game/BDATest</code>: 12 Blueprints and 6 large noise textures that trigger every category. Scan it to see each issue type. Remove it with <code>BDA.DeleteTestContent</code>.</p>
+<p>Type <code>BDA.GenerateTestContent</code> in the editor console to create <code>/Game/BDATest</code>: 13 Blueprints, a 70-link chain of dead Blueprints, and 6 large noise textures that trigger every category. Scan it to see each issue type. Remove it with <code>BDA.DeleteTestContent</code>.</p>
 <p>An automated end-to-end test, <code>BlueprintDependencyAuditor.EndToEnd</code>, is available under <strong>Tools → Session Frontend → Automation</strong>. It generates the content, analyzes it, checks every expected result, and cleans up.</p>
 </section>
 
@@ -139,6 +140,7 @@
 <ul>
 <li>Asset paths built at runtime (string concatenation, paths read from data files) can't be detected. Paths written out in C++ (<code>ConstructorHelpers</code>, <code>LoadObject</code>, <code>FSoftObjectPath</code> literals) are detected.</li>
 <li>Results reflect saved assets. Save your changes and rescan.</li>
+<li>Only your project's own content (<code>/Game</code> and plugins in the project's <code>Plugins</code> folder) can be marked Safe to Delete. Unreferenced Engine or installed-plugin Blueprints show as Warnings, and the Delete action skips them.</li>
 <li>Asset deletion cannot be undone in Unreal. Use source control.</li>
 </ul>
 </section>
